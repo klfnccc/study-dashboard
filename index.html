@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 我的学习仪表盘</title>
+    <style>
+        /* ========== 基础样式 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .dashboard {
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        /* ========== 标题 ========== */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .header .date {
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        /* ========== 三列布局 ========== */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ========== 卡片 ========== */
+        .card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a45;
+            border-radius: 16px;
+            padding: 24px;
+            transition: border-color 0.3s;
+        }
+        .card:hover {
+            border-color: #3a3a55;
+        }
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ========== 番茄钟 ========== */
+        .pomodoro-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .timer-ring {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+        .timer-ring svg {
+            transform: rotate(-90deg);
+        }
+        .timer-ring .bg-circle {
+            fill: none;
+            stroke: #2a2a45;
+            stroke-width: 8;
+        }
+        .timer-ring .progress-circle {
+            fill: none;
+            stroke: #ff6b6b;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+        .timer-ring .progress-circle.break-mode {
+            stroke: #6bcb77;
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.8rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .timer-label {
+            font-size: 0.9rem;
+            color: #aaa;
+            text-align: center;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+        }
+        .timer-controls button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-start {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-start:hover {
+            background: #ff5252;
+        }
+        .btn-pause {
+            background: #ffd93d;
+            color: #333;
+        }
+        .btn-pause:hover {
+            background: #ffc107;
+        }
+        .btn-reset {
+            background: #3a3a55;
+            color: #ccc;
+        }
+        .btn-reset:hover {
+            background: #4a4a65;
+        }
+
+        .mode-switch {
+            display: flex;
+            gap: 8px;
+        }
+        .mode-switch button {
+            padding: 6px 14px;
+            border: 1px solid #3a3a55;
+            background: transparent;
+            color: #aaa;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .mode-switch button.active {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+            color: white;
+        }
+        .mode-switch button.break-active {
+            background: #6bcb77;
+            border-color: #6bcb77;
+            color: white;
+        }
+
+        /* ========== 待办清单 ========== */
+        .todo-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .todo-input-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #3a3a55;
+            border-radius: 8px;
+            background: #12121f;
+            color: #e0e0e0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .todo-input-row input:focus {
+            border-color: #4d96ff;
+        }
+        .todo-input-row button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #4d96ff;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .todo-input-row button:hover {
+            background: #3b82f6;
+        }
+
+        .todo-list {
+            list-style: none;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .todo-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .todo-list::-webkit-scrollbar-thumb {
+            background: #3a3a55;
+            border-radius: 2px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 8px;
+            border-bottom: 1px solid #22223a;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .todo-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #4d96ff;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .todo-item .todo-text {
+            flex: 1;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+        .todo-item .todo-text.done {
+            text-decoration: line-through;
+            color: #666;
+        }
+        .todo-item .todo-delete {
+            background: none;
+            border: none;
+            color: #555;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .todo-item .todo-delete:hover {
+            color: #ff6b6b;
+            background: #2a1a1a;
+        }
+
+        .todo-stats {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #888;
+            text-align: center;
+        }
+
+        /* ========== 每日打卡 ========== */
+        .checkin-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .checkin-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #12121f;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .checkin-item:hover {
+            border-color: #3a3a55;
+        }
+        .checkin-item .check-box {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #3a3a55;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .checkin-item.checked .check-box {
+            background: #6bcb77;
+            border-color: #6bcb77;
+            color: white;
+        }
+        .checkin-item.checked .checkin-label {
+            color: #6bcb77;
+        }
+        .checkin-label {
+            font-size: 0.95rem;
+            flex: 1;
+        }
+        .checkin-emoji {
+            font-size: 1.2rem;
+        }
+
+        .progress-bar-container {
+            margin-top: 8px;
+        }
+        .progress-bar-bg {
+            height: 8px;
+            background: #2a2a45;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6bcb77, #4d96ff);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+        .progress-text {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 6px;
+        }
+
+        /* ========== 空状态 ========== */
+        .empty-hint {
+            text-align: center;
+            color: #555;
+            font-size: 0.9rem;
+            padding: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- ===== 标题 ===== -->
+        <div class="header">
+            <h1>📚 我的学习仪表盘</h1>
+            <div class="date" id="dateDisplay"></div>
+        </div>
+
+        <!-- ===== 三列卡片 ===== -->
+        <div class="grid">
+            <!-- 番茄钟 -->
+            <div class="card">
+                <h2>🍅 番茄钟</h2>
+                <div class="pomodoro-container">
+                    <!-- 模式切换 -->
+                    <div class="mode-switch">
+                        <button id="modeFocus" class="active" onclick="pomodoro.switchMode('focus')">🎯 专注</button>
+                        <button id="modeBreak" onclick="pomodoro.switchMode('break')">☕ 休息</button>
+                    </div>
+
+                    <!-- 圆环计时器 -->
+                    <div class="timer-ring">
+                        <svg width="200" height="200" viewBox="0 0 200 200">
+                            <circle class="bg-circle" cx="100" cy="100" r="90"/>
+                            <circle class="progress-circle" id="progressCircle" cx="100" cy="100" r="90"
+                                    stroke-dasharray="565.48" stroke-dashoffset="0"/>
+                        </svg>
+                        <div class="timer-display" id="timerDisplay">25:00</div>
+                    </div>
+
+                    <div class="timer-label" id="timerLabel">准备开始专注 👇</div>
+
+                    <!-- 按钮 -->
+                    <div class="timer-controls">
+                        <button class="btn-start" id="btnStart" onclick="pomodoro.start()">▶ 开始</button>
+                        <button class="btn-pause" id="btnPause" onclick="pomodoro.pause()">⏸ 暂停</button>
+                        <button class="btn-reset" onclick="pomodoro.reset()">↺ 重置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 待办清单 -->
+            <div class="card">
+                <h2>✅ 待办清单</h2>
+                <div class="todo-input-row">
+                    <input type="text" id="todoInput" placeholder="添加新任务..." onkeydown="if(event.key==='Enter')todo.add()">
+                    <button onclick="todo.add()">＋ 添加</button>
+                </div>
+                <ul class="todo-list" id="todoList"></ul>
+                <div class="empty-hint" id="todoEmpty">还没有任务，添加一个吧 ✨</div>
+                <div class="todo-stats" id="todoStats"></div>
+            </div>
+
+            <!-- 每日打卡 -->
+            <div class="card">
+                <h2>📅 每日打卡</h2>
+                <ul class="checkin-list" id="checkinList"></ul>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">今日进度: 0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 工具函数 ====================
+        // 从 localStorage 读取数据
+        function loadData(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        // 保存数据到 localStorage
+        function saveData(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        // 获取今天的日期字符串（YYYY-MM-DD），用于每日打卡重置
+        function todayStr() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        // 播放提示音（使用 Web Audio API，无需音频文件）
+        function playBeep(frequency = 800, duration = 200, repeat = 3) {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            for (let i = 0; i < repeat; i++) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = frequency;
+                osc.type = 'sine';
+                gain.gain.value = 0.15;
+                const startTime = ctx.currentTime + i * (duration / 1000 + 0.15);
+                osc.start(startTime);
+                osc.stop(startTime + duration / 1000);
+            }
+        }
+
+        // ==================== 日期显示 ====================
+        (function updateDate() {
+            const now = new Date();
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            const str = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekdays[now.getDay()]}`;
+            document.getElementById('dateDisplay').textContent = str;
+        })();
+
+        // ==================== 番茄钟 ====================
+        const CIRCUMFERENCE = 2 * Math.PI * 90; // 圆环周长 ≈ 565.48
+
+        class Pomodoro {
+            constructor() {
+                // 配置
+                this.focusMinutes = 25;
+                this.breakMinutes = 5;
+                this.mode = 'focus'; // 'focus' | 'break'
+
+                // 状态
+                this.totalSeconds = this.focusMinutes * 60;
+                this.remainingSeconds = this.totalSeconds;
+                this.timerId = null;
+                this.isRunning = false;
+
+                // DOM 元素
+                this.display = document.getElementById('timerDisplay');
+                this.progressCircle = document.getElementById('progressCircle');
+                this.label = document.getElementById('timerLabel');
+                this.btnStart = document.getElementById('btnStart');
+                this.btnPause = document.getElementById('btnPause');
+                this.modeFocusBtn = document.getElementById('modeFocus');
+                this.modeBreakBtn = document.getElementById('modeBreak');
+
+                this.updateDisplay();
+            }
+
+            switchMode(mode) {
+                if (this.isRunning) {
+                    if (!confirm('切换模式会重置计时器，确定吗？')) return;
+                }
+                this.stop();
+                this.mode = mode;
+                this.totalSeconds = (mode === 'focus' ? this.focusMinutes : this.breakMinutes) * 60;
+                this.remainingSeconds = this.totalSeconds;
+
+                // 更新模式按钮样式
+                this.modeFocusBtn.className = mode === 'focus' ? 'active' : '';
+                this.modeBreakBtn.className = mode === 'break' ? 'break-active' : '';
+
+                // 更新进度环颜色
+                if (mode === 'break') {
+                    this.progressCircle.classList.add('break-mode');
+                } else {
+                    this.progressCircle.classList.remove('break-mode');
+                }
+
+                this.label.textContent = mode === 'focus' ? '准备开始专注 👇' : '准备开始休息 👇';
+                this.updateDisplay();
+            }
+
+            start() {
+                if (this.isRunning) return;
+                this.isRunning = true;
+                this.label.textContent = this.mode === 'focus' ? '专注中... 📖' : '休息中... ☕';
+
+                this.timerId = setInterval(() => {
+                    this.remainingSeconds--;
+                    this.updateDisplay();
+
+                    if (this.remainingSeconds <= 0) {
+                        this.stop();
+                        this.label.textContent = this.mode === 'focus' ? '🎉 时间到！休息一下吧~' : '⏰ 休息结束！继续加油~';
+                        playBeep(800, 200, 4);
+                        // 自动切换模式
+                        const nextMode = this.mode === 'focus' ? 'break' : 'focus';
+                        setTimeout(() => this.switchMode(nextMode), 2000);
+                    }
+                }, 1000);
+            }
+
+            pause() {
+                if (!this.isRunning) return;
+                this.stop();
+                this.label.textContent = '已暂停 ⏸';
+            }
+
+            reset() {
+                this.stop();
+                this.remainingSeconds = this.totalSeconds;
+                this.label.textContent = this.mode === 'focus' ? '准备开始专注 👇' : '准备开始休息 👇';
+                this.updateDisplay();
+            }
+
+            stop() {
+                this.isRunning = false;
+                if (this.timerId) {
+                    clearInterval(this.timerId);
+                    this.timerId = null;
+                }
+            }
+
+            updateDisplay() {
+                // 时间文字
+                const m = Math.floor(this.remainingSeconds / 60);
+                const s = this.remainingSeconds % 60;
+                this.display.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+                // 圆环进度
+                const progress = 1 - this.remainingSeconds / this.totalSeconds;
+                const offset = CIRCUMFERENCE * (1 - progress);
+                this.progressCircle.setAttribute('stroke-dashoffset', offset);
+            }
+        }
+
+        const pomodoro = new Pomodoro();
+
+        // ==================== 待办清单 ====================
+        class Todo {
+            constructor() {
+                this.tasks = loadData('todo_tasks', []);
+                this.render();
+            }
+
+            add() {
+                const input = document.getElementById('todoInput');
+                const text = input.value.trim();
+                if (!text) return;
+                if (text.length > 100) {
+                    alert('任务文字不要超过100个字哦~');
+                    return;
+                }
+
+                this.tasks.push({ id: Date.now(), text, done: false });
+                input.value = '';
+                this.save();
+                this.render();
+            }
+
+            toggle(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.done = !task.done;
+                    this.save();
+                    this.render();
+                }
+            }
+
+            remove(id) {
+                this.tasks = this.tasks.filter(t => t.id !== id);
+                this.save();
+                this.render();
+            }
+
+            save() {
+                saveData('todo_tasks', this.tasks);
+            }
+
+            render() {
+                const list = document.getElementById('todoList');
+                const empty = document.getElementById('todoEmpty');
+                const stats = document.getElementById('todoStats');
+
+                const doneCount = this.tasks.filter(t => t.done).length;
+                const total = this.tasks.length;
+
+                // 空状态
+                empty.style.display = total === 0 ? 'block' : 'none';
+
+                // 统计
+                stats.textContent = total > 0
+                    ? `✅ ${doneCount} / ${total} 已完成`
+                    : '';
+
+                // 列表
+                list.innerHTML = this.tasks.map(t => `
+                    <li class="todo-item">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="todo.toggle(${t.id})">
+                        <span class="todo-text ${t.done ? 'done' : ''}">${this.escapeHtml(t.text)}</span>
+                        <button class="todo-delete" onclick="todo.remove(${t.id})" title="删除">✕</button>
+                    </li>
+                `).join('');
+            }
+
+            escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        }
+
+        const todo = new Todo();
+
+        // ==================== 每日打卡 ====================
+        class CheckIn {
+            constructor() {
+                // 预设打卡项目
+                this.items = [
+                    { id: 'study',   emoji: '📖', label: '专注学习 2 小时' },
+                    { id: 'sleep',   emoji: '😴', label: '晚上 11 点前睡觉' },
+                    { id: 'exercise',emoji: '🏃', label: '运动 30 分钟' },
+                    { id: 'water',   emoji: '💧', label: '喝 6 杯水' },
+                    { id: 'reading', emoji: '📕', label: '阅读 30 分钟' },
+                    { id: 'english', emoji: '🔤', label: '背 20 个单词' },
+                ];
+
+                // 加载今日打卡状态
+                const saved = loadData('checkin_data', { date: '', checks: {} });
+                // 如果日期不同，重置
+                if (saved.date !== todayStr()) {
+                    this.checks = {};
+                    this.save();
+                } else {
+                    this.checks = saved.checks || {};
+                }
+                this.render();
+            }
+
+            toggle(id) {
+                this.checks[id] = !this.checks[id];
+                this.save();
+                this.render();
+            }
+
+            save() {
+                saveData('checkin_data', { date: todayStr(), checks: this.checks });
+            }
+
+            render() {
+                const list = document.getElementById('checkinList');
+                const progressFill = document.getElementById('progressFill');
+                const progressText = document.getElementById('progressText');
+
+                const doneCount = this.items.filter(item => this.checks[item.id]).length;
+                const total = this.items.length;
+                const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+                // 列表
+                list.innerHTML = this.items.map(item => {
+                    const isChecked = !!this.checks[item.id];
+                    return `
+                        <li class="checkin-item ${isChecked ? 'checked' : ''}"
+                            onclick="checkIn.toggle('${item.id}')">
+                            <span class="checkin-emoji">${item.emoji}</span>
+                            <span class="checkin-label">${item.label}</span>
+                            <span class="check-box">${isChecked ? '✓' : ''}</span>
+                        </li>
+                    `;
+                }).join('');
+
+                // 进度条
+                progressFill.style.width = `${pct}%`;
+                progressText.textContent = total > 0
+                    ? `今日进度: ${pct}%  (${doneCount}/${total})`
+                    : '今日进度: 0%';
+            }
+        }
+
+        const checkIn = new CheckIn();
+    </script>
+</body>
+</html>
